@@ -3,6 +3,12 @@
 ## À venir
 - Piste : version Windows (EXE) avec la même interface
 
+## 1.0.5 — 2026-12-13 — Accès au dossier de sortie
+### Nouveautés
+- Bouton dossier en haut à gauche : ouvre directement Documents/DYM dans le gestionnaire de fichiers
+- Message « Enregistré dans Documents/DYM » de la pop-up cliquable pour ouvrir le dossier
+- Dossier Documents/DYM créé automatiquement s'il n'existe pas encore
+
 ## 1.0.4 — 2026-12-13 — Nouveau logo
 ### Nouveautés
 - Nouveau logo minimaliste : croche blanche brodée sur fond bordeaux effet velours

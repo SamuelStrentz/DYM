@@ -2,7 +2,11 @@
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { ForegroundService } from '@capawesome-team/capacitor-android-foreground-service';
+import { registerPlugin } from '@capacitor/core';
 import { isNative } from './transport.js';
+
+// Plugin maison (android/app/src/main/java/fr/dym/app/FolderOpenerPlugin.java).
+const FolderOpener = registerPlugin('FolderOpener');
 
 const FOLDER = 'DYM';
 const ICON = 'ic_stat_dym';
@@ -16,6 +20,14 @@ function blobToBase64(blob) {
   });
 }
 
+// Android 9 et moins : autorisation de stockage nécessaire.
+async function ensureStoragePermission() {
+  try {
+    const perm = await Filesystem.checkPermissions();
+    if (perm.publicStorage !== 'granted') await Filesystem.requestPermissions();
+  } catch { /* Android 10+ : pas d'autorisation requise */ }
+}
+
 /** Enregistre le MP3 dans Documents/DYM (Android) ou le télécharge (navigateur). Retourne l'emplacement. */
 export async function saveMp3(blob, fileName) {
   if (!isNative) {
@@ -25,11 +37,7 @@ export async function saveMp3(blob, fileName) {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
     return 'Téléchargements';
   }
-  // Android 9 et moins : autorisation de stockage nécessaire.
-  try {
-    const perm = await Filesystem.checkPermissions();
-    if (perm.publicStorage !== 'granted') await Filesystem.requestPermissions();
-  } catch { /* Android 10+ : pas d'autorisation requise */ }
+  await ensureStoragePermission();
 
   await Filesystem.writeFile({
     path: `${FOLDER}/${fileName}`,
@@ -38,6 +46,16 @@ export async function saveMp3(blob, fileName) {
     recursive: true,
   });
   return `Documents/${FOLDER}`;
+}
+
+/** Ouvre Documents/DYM dans le gestionnaire de fichiers (le crée s'il n'existe pas encore). */
+export async function openOutputFolder() {
+  if (!isNative) return;
+  await ensureStoragePermission();
+  try {
+    await Filesystem.mkdir({ path: FOLDER, directory: Directory.Documents, recursive: true });
+  } catch { /* déjà existant */ }
+  await FolderOpener.open({ path: `Documents/${FOLDER}` });
 }
 
 /* ---------- Notifications ---------- */

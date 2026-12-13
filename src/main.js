@@ -2,7 +2,7 @@ import './style.css';
 import { parseVideoId, fetchAudio, fetchFallback } from './youtube.js';
 import { toMp3 } from './mp3.js';
 import { isNative } from './transport.js';
-import { saveMp3, notify, notifyPermission, requestNotifyPermission, keepAlive } from './native.js';
+import { saveMp3, openOutputFolder, notify, notifyPermission, requestNotifyPermission, keepAlive } from './native.js';
 
 const $ = (sel) => document.querySelector(sel);
 const fieldsEl = $('#fields');
@@ -126,7 +126,7 @@ async function download(r, btn) {
   try {
     const where = await saveMp3(r.blob, safeName(r.title) + '.mp3');
     btn?.classList.add('done');
-    saveHint.textContent = 'Enregistré dans ' + where;
+    saveHint.textContent = 'Enregistré dans ' + where + (isNative ? ' — toucher pour ouvrir' : '');
   } catch (err) {
     saveHint.textContent = 'Échec de l\'enregistrement : ' + err.message;
   }
@@ -240,6 +240,12 @@ function notifyDone() {
   const body = `${ok} MP3 prêt${ok > 1 ? 's' : ''}` + (ko ? ` · ${ko} échec${ko > 1 ? 's' : ''}` : '');
   notify('DYM — conversions terminées', body).catch((err) => console.warn('Notification impossible', err));
 }
+
+/* ---------- Dossier de sortie ---------- */
+
+const openFolder = () => openOutputFolder().catch((err) => alert('Impossible d\'ouvrir le dossier : ' + err.message));
+$('#btn-folder').addEventListener('click', openFolder);
+saveHint.addEventListener('click', () => saveHint.textContent.startsWith('Enregistré') && openFolder());
 
 /* ---------- Démarrage ---------- */
 
