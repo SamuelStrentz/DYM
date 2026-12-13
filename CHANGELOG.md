@@ -3,6 +3,15 @@
 ## À venir
 - Piste : version Windows (EXE) avec la même interface
 
+## 1.0.3 — 2026-12-13 — Contrôle anti-robot
+### Nouveautés
+- Contrôle anti-robot de YouTube (BotGuard) exécuté dans l'appli pour générer les jetons demandés par YouTube
+- Jeton lié à la session ajouté aux URL de téléchargement, jeton lié à la vidéo ajouté à la demande du lecteur
+- Méthodes d'extraction « web » essayées en premier, car ce sont elles qui acceptent ces jetons
+- Diagnostic complété en cas d'échec du contrôle anti-robot
+### Correctifs
+- Nouvelle session YouTube et nouveaux jetons après un échec complet, au lieu de réutiliser une session refusée
+
 ## 1.0.2 — 2026-12-13 — Correctif téléchargement
 ### Nouveautés
 - Message d'erreur précisant, pour chaque méthode, si l'URL brute ou déchiffrée a été refusée

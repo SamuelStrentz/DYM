@@ -1,5 +1,6 @@
 import { Innertube, Platform, Constants } from 'youtubei.js/web';
 import { ytFetch, fetchBinary } from './transport.js';
+import { createPoMinter } from './po-token.js';
 
 // youtubei.js exige un évaluateur JS pour déchiffrer les URL de flux (signature + paramètre n).
 // Le script à évaluer vient du lecteur officiel de YouTube et se termine déjà par « return process(...) ».
@@ -7,12 +8,43 @@ Platform.shim.eval = (data) => new Function(data.output)();
 
 // Clients InnerTube essayés dans l'ordre : le premier qui fournit un flux téléchargeable gagne.
 // Certains clients ne reçoivent plus que des flux sans URL directe (« SABR ») : on passe alors au suivant.
-const CLIENTS = ['ANDROID_VR', 'TV_SIMPLY', 'TV', 'IOS', 'WEB_EMBEDDED', 'MWEB'];
+// Les clients « web » d'abord : ce sont eux qu'acceptent les jetons anti-robot générés dans l'appli.
+const CLIENTS = ['MWEB', 'TV_SIMPLY', 'WEB_EMBEDDED', 'TV', 'ANDROID_VR', 'IOS'];
 const CHUNK = 10 * 1024 * 1024; // 10 Mo par requête : évite le bridage de googlevideo
 
 let ytPromise = null;
+
+/**
+ * Prépare la session YouTube :
+ * 1. une première session donne l'identifiant de visiteur (visitor data) ;
+ * 2. BotGuard fabrique un jeton lié à ce visiteur, ajouté à chaque URL de flux (paramètre pot) ;
+ * 3. le « minter » est gardé pour fabriquer un jeton par vidéo lors de la demande du lecteur.
+ * Si le contrôle anti-robot échoue, on continue sans jeton et l'erreur est remontée dans le diagnostic.
+ */
+async function createClient() {
+  const base = await Innertube.create({ fetch: ytFetch, retrieve_player: false });
+  const visitorData = base.session.context.client.visitorData;
+  let minter = null;
+  let sessionToken;
+  let poError = null;
+  try {
+    minter = await createPoMinter();
+    sessionToken = await minter.mintAsWebsafeString(visitorData);
+  } catch (err) {
+    minter = null;
+    poError = err.message || String(err);
+  }
+  const yt = await Innertube.create({
+    fetch: ytFetch,
+    visitor_data: visitorData,
+    po_token: sessionToken,
+    retrieve_player: true,
+  });
+  return { yt, minter, poError };
+}
+
 function getClient() {
-  ytPromise ??= Innertube.create({ fetch: ytFetch, generate_session_locally: false, retrieve_player: true }).catch((err) => {
+  ytPromise ??= createClient().catch((err) => {
     ytPromise = null; // on retentera à la prochaine vidéo
     throw new Error('YouTube injoignable (' + err.message + ')');
   });
@@ -101,14 +133,21 @@ async function downloadFormat(yt, format, client, userAgent, onProgress, signal)
  * Retourne { title, data: Uint8Array, mime } ; data peut contenir plusieurs candidats si le décodage échoue.
  */
 export async function fetchAudio(videoId, { onStatus, onProgress, signal } = {}) {
-  const yt = await getClient();
+  const { yt, minter, poError } = await getClient();
   const failures = []; // diagnostic : pourquoi chaque client a échoué
+  if (poError) failures.push(`anti-robot : ${poError}`);
+  let contentToken;
+  try {
+    contentToken = minter ? await minter.mintAsWebsafeString(videoId) : undefined;
+  } catch (err) {
+    failures.push(`jeton vidéo : ${err.message}`);
+  }
   let title = null;
 
   for (const client of CLIENTS) {
     try {
       onStatus?.('Analyse…');
-      const info = await yt.getBasicInfo(videoId, { client });
+      const info = await yt.getBasicInfo(videoId, { client, po_token: contentToken });
       title ??= info.basic_info?.title;
       const status = info.playability_status?.status;
       if (status && status !== 'OK') {
@@ -140,6 +179,7 @@ export async function fetchAudio(videoId, { onStatus, onProgress, signal } = {})
       failures.push(`${client} : ${err.message}`);
     }
   }
+  ytPromise = null; // nouvelle session et nouveaux jetons à la prochaine tentative
   throw new Error('Aucun flux audio téléchargeable (' + failures.join(' · ') + ')');
 }
 
