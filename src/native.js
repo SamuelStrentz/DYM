@@ -57,7 +57,7 @@ export async function requestNotifyPermission() {
 export async function notify(title, body) {
   if (!isNative) return;
   await LocalNotifications.schedule({
-    notifications: [{ id: Date.now() % 2147483647, title, body, smallIcon: ICON, iconColor: '#E0A84A' }],
+    notifications: [{ id: Date.now() % 2147483647, title, body, smallIcon: ICON, iconColor: '#8E2438' }],
   });
 }
 

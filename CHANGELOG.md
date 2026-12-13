@@ -3,6 +3,12 @@
 ## À venir
 - Piste : version Windows (EXE) avec la même interface
 
+## 1.0.4 — 2026-12-13 — Nouveau logo
+### Nouveautés
+- Nouveau logo minimaliste : croche blanche brodée sur fond bordeaux effet velours
+- Icône d'appli, écran de démarrage et icône de notification refaits avec ce logo
+- Couleur des notifications passée au bordeaux
+
 ## 1.0.3 — 2026-12-13 — Contrôle anti-robot
 ### Nouveautés
 - Contrôle anti-robot de YouTube (BotGuard) exécuté dans l'appli pour générer les jetons demandés par YouTube
