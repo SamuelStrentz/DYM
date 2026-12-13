@@ -3,6 +3,13 @@
 ## À venir
 - Piste : version Windows (EXE) avec la même interface
 
+## 1.0.2 — 2026-12-13 — Correctif téléchargement
+### Nouveautés
+- Message d'erreur précisant, pour chaque méthode, si l'URL brute ou déchiffrée a été refusée
+### Correctifs
+- Erreur HTTP 403 au téléchargement : pour les clients applis (Android VR, iOS), l'URL fournie par YouTube est désormais utilisée telle quelle avant toute transformation
+- Détection d'un échec de déchiffrement du paramètre de flux, signalé dans le message d'erreur
+
 ## 1.0.1 — 2026-12-13 — Correctif extraction
 ### Nouveautés
 - Lien collé depuis le bouton Partager de YouTube reconnu, même entouré de texte

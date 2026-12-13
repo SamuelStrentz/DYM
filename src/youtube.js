@@ -48,22 +48,52 @@ function audioFormats(info) {
     .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
 }
 
-async function downloadFormat(yt, format, userAgent, onProgress, signal) {
-  const base = await format.decipher(yt.session.player);
-  const total = format.content_length || 0;
-  if (!total) return fetchBinary(base, { userAgent, signal });
+// Clients « applis » : leurs URL sont déjà valides telles quelles, sans passer par le lecteur web.
+const RAW_URL_CLIENTS = new Set(['ANDROID_VR', 'IOS', 'ANDROID']);
 
+/** Construit les URL candidates d'un format : brute d'abord (clients applis), puis déchiffrée. */
+async function candidateUrls(yt, format, client) {
+  const urls = [];
+  if (RAW_URL_CLIENTS.has(client) && format.url) urls.push({ label: 'brute', url: format.url });
+  try {
+    const url = await format.decipher(yt.session.player);
+    const n = new URL(url).searchParams.get('n') || '';
+    const label = n.startsWith('enhanced_except_') ? 'déchiffrement n raté' : 'déchiffrée';
+    if (!urls.some((u) => u.url === url)) urls.push({ label, url });
+  } catch (err) {
+    if (!urls.length) throw err;
+  }
+  return urls;
+}
+
+async function downloadFrom(base, total, userAgent, onProgress, signal) {
+  if (!total) return fetchBinary(base, { userAgent, signal });
   const out = new Uint8Array(total);
   let pos = 0;
   while (pos < total) {
     const end = Math.min(pos + CHUNK, total) - 1;
     const part = await fetchBinary(`${base}&range=${pos}-${end}`, { userAgent, signal });
+    if (!part.length) throw new Error('Flux interrompu');
     out.set(part.subarray(0, total - pos), pos);
     pos += part.length;
-    if (!part.length) throw new Error('Flux interrompu');
     onProgress?.(pos / total);
   }
   return out;
+}
+
+async function downloadFormat(yt, format, client, userAgent, onProgress, signal) {
+  const tries = [];
+  for (const { label, url } of await candidateUrls(yt, format, client)) {
+    try {
+      return await downloadFrom(url, format.content_length || 0, userAgent, onProgress, signal);
+    } catch (err) {
+      if (signal?.aborted || err.status !== 403) throw err;
+      tries.push(`403 ${label}`);
+    }
+  }
+  const err = new Error(tries.join(', '));
+  err.status = 403;
+  throw err;
 }
 
 /**
@@ -94,9 +124,9 @@ export async function fetchAudio(videoId, { onStatus, onProgress, signal } = {})
       onStatus?.('Téléchargement…');
       for (const [i, f] of formats.entries()) {
         try {
-          const data = await downloadFormat(yt, f, userAgent, onProgress, signal);
+          const data = await downloadFormat(yt, f, client, userAgent, onProgress, signal);
           // On garde les autres formats au cas où le décodage échoue sur celui-ci.
-          return { title: title || videoId, candidates: [{ data, mime: f.mime_type }], more: formats.slice(i + 1), yt, userAgent };
+          return { title: title || videoId, candidates: [{ data, mime: f.mime_type }], more: formats.slice(i + 1), yt, client, userAgent };
         } catch (err) {
           if (signal?.aborted) throw err;
           if (err.status === 403 || i === formats.length - 1) {
@@ -117,6 +147,6 @@ export async function fetchAudio(videoId, { onStatus, onProgress, signal } = {})
 export async function fetchFallback(ctx, onProgress, signal) {
   const f = ctx.more.shift();
   if (!f) return null;
-  const data = await downloadFormat(ctx.yt, f, ctx.userAgent, onProgress, signal);
+  const data = await downloadFormat(ctx.yt, f, ctx.client, ctx.userAgent, onProgress, signal);
   return { data, mime: f.mime_type };
 }
