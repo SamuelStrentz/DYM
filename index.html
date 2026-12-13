@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#141416" />
+        <title>DYM</title>
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img src="/icons/icon.svg" alt="" width="56" height="56" />
+        <h1>DYM</h1>
+      </div>
+      <button id="btn-settings" class="icon-btn settings" aria-label="Paramètres">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.8 7.8 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.8 7.8 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+      </button>
+    </header>
+
+    <main id="fields" class="fields"></main>
+
+    <footer class="bottom">
+      <button id="btn-add" class="round" aria-label="Ajouter une URL">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v14h-2zM5 11h14v2H5z"/></svg>
+      </button>
+      <button id="btn-convert" class="primary">Convertir</button>
+    </footer>
+
+    <dialog id="dlg-result" class="sheet">
+      <h2>Conversion terminée</h2>
+      <ul id="result-list" class="result-list"></ul>
+      <p id="save-hint" class="hint"></p>
+      <div class="sheet-actions">
+        <button id="btn-dl-all" class="primary">Tout télécharger</button>
+        <button id="btn-done" class="ghost">Terminé</button>
+      </div>
+    </dialog>
+
+    <dialog id="dlg-settings" class="sheet">
+      <h2>Paramètres</h2>
+      <label class="switch-row">
+        <span>Notification quand toutes les conversions sont terminées</span>
+        <input type="checkbox" id="opt-notify" role="switch" />
+      </label>
+      <p id="notify-hint" class="hint"></p>
+      <p class="version">DYM v<span id="app-version"></span></p>
+      <div class="sheet-actions single">
+        <button id="btn-settings-close" class="ghost">Fermer</button>
+      </div>
+    </dialog>
+
+    <template id="tpl-field">
+      <div class="field">
+        <div class="field-row">
+          <input type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Colle une URL YouTube" />
+          <button class="icon-btn remove" aria-label="Retirer ce champ">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg>
+          </button>
+        </div>
+        <div class="status" hidden>
+          <span class="status-text"></span>
+          <div class="bar"><div class="bar-fill"></div></div>
+        </div>
+      </div>
+    </template>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

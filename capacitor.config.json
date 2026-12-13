@@ -1,0 +1,14 @@
+{
+  "appId": "fr.dym.app",
+  "appName": "DYM",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#141416"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_dym",
+      "iconColor": "#E0A84A"
+    }
+  }
+}
