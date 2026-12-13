@@ -6,12 +6,13 @@ import { ytFetch, fetchBinary } from './transport.js';
 Platform.shim.eval = (data) => new Function(data.output)();
 
 // Clients InnerTube essayés dans l'ordre : le premier qui fournit un flux téléchargeable gagne.
-const CLIENTS = ['ANDROID_VR', 'TV', 'IOS', 'WEB_EMBEDDED', 'MWEB'];
+// Certains clients ne reçoivent plus que des flux sans URL directe (« SABR ») : on passe alors au suivant.
+const CLIENTS = ['ANDROID_VR', 'TV_SIMPLY', 'TV', 'IOS', 'WEB_EMBEDDED', 'MWEB'];
 const CHUNK = 10 * 1024 * 1024; // 10 Mo par requête : évite le bridage de googlevideo
 
 let ytPromise = null;
 function getClient() {
-  ytPromise ??= Innertube.create({ fetch: ytFetch, generate_session_locally: true, retrieve_player: true }).catch((err) => {
+  ytPromise ??= Innertube.create({ fetch: ytFetch, generate_session_locally: false, retrieve_player: true }).catch((err) => {
     ytPromise = null; // on retentera à la prochaine vidéo
     throw new Error('YouTube injoignable (' + err.message + ')');
   });
@@ -20,7 +21,9 @@ function getClient() {
 
 /** Extrait l'identifiant d'une URL YouTube (watch, youtu.be, shorts, music, embed, live). */
 export function parseVideoId(input) {
-  const s = (input || '').trim();
+  // Le bouton « Partager » colle parfois du texte autour du lien : on ne garde que l'URL.
+  const raw = (input || '').trim();
+  const s = raw.match(/https?:\/\/\S+/)?.[0] ?? raw;
   if (/^[\w-]{11}$/.test(s)) return s;
   let u;
   try {
@@ -41,7 +44,7 @@ export function parseVideoId(input) {
 function audioFormats(info) {
   const all = info.streaming_data?.adaptive_formats ?? [];
   return all
-    .filter((f) => f.has_audio && !f.has_video)
+    .filter((f) => f.has_audio && !f.has_video && (f.url || f.signature_cipher || f.cipher))
     .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
 }
 
@@ -69,7 +72,7 @@ async function downloadFormat(yt, format, userAgent, onProgress, signal) {
  */
 export async function fetchAudio(videoId, { onStatus, onProgress, signal } = {}) {
   const yt = await getClient();
-  let lastError = null;
+  const failures = []; // diagnostic : pourquoi chaque client a échoué
   let title = null;
 
   for (const client of CLIENTS) {
@@ -79,32 +82,35 @@ export async function fetchAudio(videoId, { onStatus, onProgress, signal } = {})
       title ??= info.basic_info?.title;
       const status = info.playability_status?.status;
       if (status && status !== 'OK') {
-        lastError = new Error(info.playability_status?.reason || 'Vidéo indisponible');
+        failures.push(`${client} : ${info.playability_status?.reason || status}`);
         continue;
       }
       const formats = audioFormats(info);
-      if (!formats.length) continue;
+      if (!formats.length) {
+        failures.push(`${client} : aucun flux audio direct`);
+        continue;
+      }
       const userAgent = Constants.CLIENTS[client]?.USER_AGENT;
       onStatus?.('Téléchargement…');
-      const candidates = [];
-      for (const f of formats) {
+      for (const [i, f] of formats.entries()) {
         try {
           const data = await downloadFormat(yt, f, userAgent, onProgress, signal);
-          candidates.push({ data, mime: f.mime_type });
-          // Un seul flux suffit ; on garde la liste au cas où le décodage échoue sur ce format.
-          return { title: title || videoId, candidates, more: formats.slice(formats.indexOf(f) + 1), yt, userAgent };
+          // On garde les autres formats au cas où le décodage échoue sur celui-ci.
+          return { title: title || videoId, candidates: [{ data, mime: f.mime_type }], more: formats.slice(i + 1), yt, userAgent };
         } catch (err) {
           if (signal?.aborted) throw err;
-          lastError = err;
-          if (err.status === 403) break; // ce client est refusé : on passe au suivant
+          if (err.status === 403 || i === formats.length - 1) {
+            failures.push(`${client} : ${err.message}`);
+            break; // ce client est refusé : on passe au suivant
+          }
         }
       }
     } catch (err) {
       if (signal?.aborted) throw err;
-      lastError = err;
+      failures.push(`${client} : ${err.message}`);
     }
   }
-  throw lastError || new Error('Aucun flux audio trouvé');
+  throw new Error('Aucun flux audio téléchargeable (' + failures.join(' · ') + ')');
 }
 
 /** Télécharge un format de secours (utilisé si le navigateur ne sait pas décoder le premier). */
