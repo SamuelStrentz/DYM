@@ -3,6 +3,17 @@
 ## À venir
 - Piste : version Windows (EXE) avec la même interface
 
+## 1.1.0 — 2026-12-14 — Nouvelle interface
+### Nouveautés
+- Bandeau bordeaux effet velours en haut, avec le logo à gauche et le titre Download YouTube Music
+- Boutons dossier et paramètres intégrés au bandeau
+- Mode clair et mode sombre, au choix dans les paramètres (Clair, Sombre ou Auto selon le réglage d'Android)
+- Liens à convertir regroupés dans un panneau, chaque lien numéroté
+- Rappel de la marche à suivre pour copier un lien depuis YouTube
+- Boutons, barres de progression et cases à cocher aux couleurs du logo
+- Pop-ups présentées en volet qui remonte du bas de l'écran
+- Icônes de la barre d'état claires sur le bandeau, barre de navigation accordée au thème
+
 ## 1.0.5 — 2026-12-13 — Accès au dossier de sortie
 ### Nouveautés
 - Bouton dossier en haut à gauche : ouvre directement Documents/DYM dans le gestionnaire de fichiers

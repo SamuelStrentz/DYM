@@ -2,7 +2,7 @@ import './style.css';
 import { parseVideoId, fetchAudio, fetchFallback } from './youtube.js';
 import { toMp3 } from './mp3.js';
 import { isNative } from './transport.js';
-import { saveMp3, openOutputFolder, notify, notifyPermission, requestNotifyPermission, keepAlive } from './native.js';
+import { saveMp3, openOutputFolder, applySystemBars, notify, notifyPermission, requestNotifyPermission, keepAlive } from './native.js';
 
 const $ = (sel) => document.querySelector(sel);
 const fieldsEl = $('#fields');
@@ -207,6 +207,29 @@ function saveSettings(s) {
 }
 
 const settings = loadSettings();
+
+/* Thème : clair, sombre ou automatique (suit le réglage d'Android) */
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+const themeButtons = [...document.querySelectorAll('#theme-choice button')];
+
+function applyTheme() {
+  const choice = settings.theme || 'system';
+  const resolved = choice === 'system' ? (darkQuery.matches ? 'dark' : 'light') : choice;
+  document.documentElement.dataset.theme = resolved;
+  document.querySelector('meta[name="theme-color"]').content = resolved === 'dark' ? '#121013' : '#f6f1ea';
+  themeButtons.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.theme === choice)));
+  applySystemBars(resolved);
+}
+
+themeButtons.forEach((b) =>
+  b.addEventListener('click', () => {
+    settings.theme = b.dataset.theme;
+    saveSettings(settings);
+    applyTheme();
+  }),
+);
+darkQuery.addEventListener('change', () => (settings.theme || 'system') === 'system' && applyTheme());
+applyTheme();
 
 async function updateHint() {
   const p = await notifyPermission();

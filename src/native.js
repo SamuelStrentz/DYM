@@ -2,7 +2,7 @@
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { ForegroundService } from '@capawesome-team/capacitor-android-foreground-service';
-import { registerPlugin } from '@capacitor/core';
+import { registerPlugin, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { isNative } from './transport.js';
 
 // Plugin maison (android/app/src/main/java/fr/dym/app/FolderOpenerPlugin.java).
@@ -56,6 +56,18 @@ export async function openOutputFolder() {
     await Filesystem.mkdir({ path: FOLDER, directory: Directory.Documents, recursive: true });
   } catch { /* déjà existant */ }
   await FolderOpener.open({ path: `Documents/${FOLDER}` });
+}
+
+/* ---------- Barres système ---------- */
+
+/** Icônes claires sur le bandeau bordeaux ; barre du bas accordée au thème. */
+export function applySystemBars(theme) {
+  if (!isNative) return;
+  SystemBars.setStyle({ style: SystemBarsStyle.Dark, bar: SystemBarType.StatusBar }).catch(() => {});
+  SystemBars.setStyle({
+    style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
+    bar: SystemBarType.NavigationBar,
+  }).catch(() => {});
 }
 
 /* ---------- Notifications ---------- */
